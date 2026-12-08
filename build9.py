@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 SITE = 'https://collections.accelgroup.asia/'
 URL = SITE + 'experiences/'
-WA = '601162265257'; WA_D = '+60 11-6226 5257'; EMAIL = 'enquiry@accelgroup.asia'
+WA = '60193202093'; WA_D = '+60 19-320 2093'; EMAIL = 'enquiry@accelgroup.asia'
 HERO = 'https://cdn.sanity.io/images/mm0glelj/production/b4deb726b84a95b37a813976ea05d64dcfeab60b-960x1280.jpg'
 def e(s): return H.escape(s, quote=True)
 from urllib.parse import quote
