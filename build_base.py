@@ -2,7 +2,7 @@ import json, re, os, html as H
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 SITE = 'https://collections.accelgroup.asia/'
-V = '5'  # asset version for cache busting
+V = '3'  # asset version for cache busting
 def IMG(k, w): return f"https://cdn.sanity.io/images/mm0glelj/production/{k}?w={w}&q=80&auto=format"
 K = {'m': 'b4deb726b84a95b37a813976ea05d64dcfeab60b-960x1280.jpg', 'v': '68bdb15f93bd9e776fe46eef40f3db4da9060f4f-1537x1023.png', 'r': '117c55f41d9bea80b3a7d85c5d1ca0cbe5e0c8c9-1400x934.jpg'}
 WA = '60193202093'; WA_D = '+60 19-320 2093'; EMAIL = 'enquiry@accelgroup.asia'
