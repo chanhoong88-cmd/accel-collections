@@ -192,6 +192,7 @@ page = re.sub(r'<script type="application/ld\+json">.*?</script>',
               lambda x: '<script type="application/ld+json">' + json.dumps(LD, ensure_ascii=False, separators=(',', ':')) + '</script>', page, count=1, flags=re.S)
 page = page.replace('data-res="the-mansion"', 'data-res="experiences"')
 page = page.replace('?residence=the-mansion', '')
+page = page.replace('href="#faq"', 'href="/#faq"')  # this page has no FAQ section; use the homepage one
 page = re.sub(r'<a class="btn btn-gold sticky-cta" id="sticky" href="[^"]*">[^<]*</a>',
               '<a class="btn btn-gold sticky-cta" id="sticky" href="#evening">RSVP for the evening</a>', page)
 if 'RSVP for the evening' not in page: fail('sticky button not found')

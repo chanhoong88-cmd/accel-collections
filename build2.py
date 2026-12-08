@@ -24,6 +24,7 @@ s = re.sub(r"(\\n|\n)V = '\d+'", lambda m: m.group(1) + "V = '5'", s, count=1)
 b = os.path.join(HERE, 'build_base.py')
 bs = open(b).read()
 bs2 = re.sub(r"^V = '\d+'", "V = '5'", bs, count=1, flags=re.M)
-assert bs2 != bs, 'V not found'
-open(b, 'w').write(bs2)
+assert re.search(r"^V = '\d+'", bs, flags=re.M), 'V not found'  # safe to re-run: V may already be '5'
+if bs2 != bs:
+    open(b, 'w').write(bs2)
 exec(compile(s, p, 'exec'), {'__file__': p, '__name__': '__main__'})
