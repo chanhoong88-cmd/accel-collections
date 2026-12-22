@@ -1,0 +1,22 @@
+<script>
+(function () {
+  function track(label) {
+    if (typeof gtag !== 'function') return;
+    gtag('event', 'conversion', {
+      'send_to': 'AW-18573607023/hs14CK3Jr8wdEO-Ay5hF',
+      'value': 1.0,
+      'currency': 'MYR',
+      'transport_type': 'beacon'
+    });
+    gtag('event', 'whatsapp_click', { link_location: label || 'link' });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var a = t.closest('a[href*="wa.me/"], a[href*="api.whatsapp.com/"]');
+    if (a) { track('link'); return; }
+    var b = t.closest('button[data-via="wa"]');
+    if (b && b.form && (typeof b.form.checkValidity !== 'function' || b.form.checkValidity())) track('booking_form');
+  }, true);
+})();
+</script>
