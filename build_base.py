@@ -2,8 +2,10 @@ import json, re, os, html as H
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 SITE = 'https://collections.accelgroup.asia/'
-V = '3'  # asset version for cache busting
-def IMG(k, w): return f"https://cdn.sanity.io/images/mm0glelj/production/{k}?w={w}&q=80&auto=format"
+V = '7'  # asset version for cache busting
+def IMG(k, w):
+    if k.startswith('/'): return f"{k}-{'s' if w <= 900 else 'l'}.avif"  # photo served from this site
+    return f"https://cdn.sanity.io/images/mm0glelj/production/{k}?w={w}&q=80&auto=format"
 K = {'m': 'b4deb726b84a95b37a813976ea05d64dcfeab60b-960x1280.jpg', 'v': '68bdb15f93bd9e776fe46eef40f3db4da9060f4f-1537x1023.png', 'r': '117c55f41d9bea80b3a7d85c5d1ca0cbe5e0c8c9-1400x934.jpg'}
 WA = '60193202093'; WA_D = '+60 19-320 2093'; EMAIL = 'enquiry@accelgroup.asia'
 
@@ -83,6 +85,13 @@ HOME_FAQ = [
  ("Can I host an event or wedding?", "Weddings, celebrations and corporate events are held at Dani Hill. See danihill.my for events, or add a note to your booking request and our team will advise."),
 ]
 
+# Rompin House copy lives in rompin.py and replaces the older text above.
+import sys
+sys.path.insert(0, HERE)
+import rompin
+rompin.apply(RES, HOME_FAQ)
+K['r'] = rompin.DATA['k']
+
 def e(s): return H.escape(s, quote=True)
 
 # ---------------- shared CSS ----------------
@@ -135,7 +144,7 @@ const IMG = k => 'https://cdn.sanity.io/images/mm0glelj/production/'+k+'?w=200&q
 const RES = [
   { id:'the-mansion', name:'The Mansion', place:'Dani Hill', sleeps:15, img:IMG('b4deb726b84a95b37a813976ea05d64dcfeab60b-960x1280.jpg') },
   { id:'villa-dani', name:'Villa Dani', place:'Dani Hill', sleeps:15, img:IMG('68bdb15f93bd9e776fe46eef40f3db4da9060f4f-1537x1023.png') },
-  { id:'rompin-house', name:'Rompin House', place:"Fraser's Hill", sleeps:10, extra:15, img:IMG('117c55f41d9bea80b3a7d85c5d1ca0cbe5e0c8c9-1400x934.jpg') }
+  { id:'rompin-house', name:'Rompin House', place:"Fraser's Hill", sleeps:8, extra:11, img:'/img/rompin-house/hero-s.avif' }
 ];
 const ESTATE = { id:'dani-hill-estate', name:'Dani Hill Estate', place:'The Mansion + Villa Dani', sleeps:30, img:RES[0].img };
 const ALL = [...RES, ESTATE];
@@ -149,7 +158,7 @@ const addDays = (s,n) => { const d = new Date(s+'T00:00:00'); d.setDate(d.getDat
 const today = iso(new Date());
 const nights = () => state.checkin && state.checkout ? Math.round((new Date(state.checkout)-new Date(state.checkin))/864e5) : 0;
 const fmt = s => s ? new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '—';
-function fillGuests(sel, r, val, short){ const max = cap(r); sel.innerHTML = Array.from({length:max},(_,i)=>`<option value="${i+1}">${i+1} ${i?'guests':'guest'}${i+1>r.sleeps?(short?' +bed':' (extra bed)'):''}</option>`).join(''); sel.value = Math.min(val,max); }
+function fillGuests(sel, r, val, short){ const max = cap(r); sel.innerHTML = Array.from({length:max},(_,i)=>`<option value="${i+1}">${i+1} ${i?'guests':'guest'}${i+1>r.sleeps?(short?' +mattress':' (floor mattress)'):''}</option>`).join(''); sel.value = Math.min(val,max); }
 function fillUrl(u){ return u.replace('{checkin}',state.checkin).replace('{checkout}',state.checkout).replace('{guests}',state.guests); }
 const goReserve = () => { const r = $id('reserve'); if (r) r.scrollIntoView({behavior:'smooth'}); };
 
@@ -196,7 +205,7 @@ function renderEngine(){
   }
   const n = nights();
   eng.innerHTML = `
-    <div class="engine-sum"><img src="${r.img}" alt="${r.name}" width="84" height="84"><div><h4>${r.name}</h4><p>${r.place} · sleeps ${r.sleeps}${r.extra?` (up to ${r.extra} with extra beds)`:''}</p></div></div>
+    <div class="engine-sum"><img src="${r.img}" alt="${r.name}" width="84" height="84"><div><h4>${r.name}</h4><p>${r.place} · sleeps ${r.sleeps}${r.extra?` (up to ${r.extra} with floor mattresses)`:''}</p></div></div>
     <form id="reqForm" novalidate>
       <div class="fgrid">
         <div class="f full"><label for="f-res">Residence</label><select id="f-res">${ALL.map(x=>`<option value="${x.id}" ${x.id===state.res?'selected':''}>${x.name}${x.id==='dani-hill-estate'?' (The Mansion + Villa Dani)':' · '+x.place}</option>`).join('')}</select></div>

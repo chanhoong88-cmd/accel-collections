@@ -52,7 +52,7 @@ for title, (src, alt) in PHOTOS.items():
 CARDS = {
  'For the business traveller': 'A quiet base for focused work. Your host handles meals and your chauffeur the drive. Dani Hill hosts teams of up to 30, with meeting equipment on site and the Awana Genting golf course next door.',
  'For couples': 'A retreat for two in the cool highland air. A private chef can cook breakfast and a Chef&#x27;s Table dinner in the house. The whole residence is yours, and the day runs to your own schedule.',
- 'For families and teams': 'Room for everyone under one roof, with space to gather and space to be alone. Each house sleeps up to 15, and both Dani Hill houses can be reserved together for up to 30 overnight guests.',
+ 'For families and teams': 'Room for everyone under one roof, with space to gather and space to be alone. The Dani Hill houses sleep up to 15 each, and can be reserved together for up to 30 overnight guests.',
 }
 for title, text in CARDS.items():
     pat = re.compile(r'(<h3>' + re.escape(title) + r'</h3><p>).*?(</p>)')

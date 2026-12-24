@@ -20,11 +20,11 @@ for a, b in R:
     assert a in s, a
     s = s.replace(a, b)
 import re
-s = re.sub(r"(\\n|\n)V = '\d+'", lambda m: m.group(1) + "V = '6'", s, count=1)
+s = re.sub(r"(\\n|\n)V = '\d+'", lambda m: m.group(1) + "V = '7'", s, count=1)
 b = os.path.join(HERE, 'build_base.py')
 bs = open(b).read()
-bs2 = re.sub(r"^V = '\d+'", "V = '6'", bs, count=1, flags=re.M)
-assert re.search(r"^V = '\d+'", bs, flags=re.M), 'V not found'  # safe to re-run: V may already be '6'
+bs2 = re.sub(r"^V = '\d+'", "V = '7'", bs, count=1, flags=re.M)
+assert re.search(r"^V = '\d+'", bs, flags=re.M), 'V not found'  # safe to re-run: V may already be '7'
 if bs2 != bs:
     open(b, 'w').write(bs2)
 exec(compile(s, p, 'exec'), {'__file__': p, '__name__': '__main__'})
