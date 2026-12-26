@@ -153,6 +153,8 @@ section{padding:clamp(80px,11vw,150px) 0}
 .stay-line b{font-family:var(--serif);font-weight:500;font-size:20px}
 .engine-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:24px}
 .engine-foot small{color:var(--muted);font-size:12px;max-width:36ch}
+.enquiry-block{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
+.enquiry-block>p{color:var(--ink-2);font-size:14px;margin-bottom:18px}
 .err{color:#9b3a2a;font-size:13px;margin-top:12px;min-height:1em}
 .done{text-align:center;padding:40px 10px}
 .done h4{font-family:var(--serif);font-weight:400;font-size:34px;margin:12px 0}

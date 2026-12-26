@@ -2,12 +2,15 @@ import json, re, os, html as H
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 SITE = 'https://collections.accelgroup.asia/'
-V = '7'  # asset version for cache busting
+V = '8'  # asset version for cache busting
 def IMG(k, w):
     if k.startswith('/'): return f"{k}-{'s' if w <= 900 else 'l'}.avif"  # photo served from this site
     return f"https://cdn.sanity.io/images/mm0glelj/production/{k}?w={w}&q=80&auto=format"
 K = {'m': 'b4deb726b84a95b37a813976ea05d64dcfeab60b-960x1280.jpg', 'v': '68bdb15f93bd9e776fe46eef40f3db4da9060f4f-1537x1023.png', 'r': '117c55f41d9bea80b3a7d85c5d1ca0cbe5e0c8c9-1400x934.jpg'}
 WA = '60193202093'; WA_D = '+60 19-320 2093'; EMAIL = 'enquiry@accelgroup.asia'
+BOOK = 'https://booknow.accelgroup.asia/book'
+def book_url(slug=None):
+    return BOOK + ('?residence=' + slug if slug else '')
 
 ESTATE_AMEN = ["A day of golf at Awana Genting golf course", "Recovery and rejuvenation sessions with our skilled masseur", "Daily activity workshops hosted on request", "Meeting TV, whiteboard and PA system", "Breakout areas for small groups", "Activity room with automatic mahjong table, karaoke, pool, darts and foosball", "Board games, cards and movie nights", "Charcoal BBQ pit"]
 
@@ -74,7 +77,7 @@ RES = [
 BY = {r['slug']: r for r in RES}
 
 HOME_FAQ = [
- ("How do I book an Accel Collection residence?", "Book directly on our booking engine at booknow.accelgroup.asia/book: choose a residence, your dates and the number of guests. Or use the booking panel to send a request on WhatsApp or by email, and your host replies personally to confirm availability. Nothing is charged when you send a request."),
+ ("How do I book an Accel Collection residence?", "Book directly on our booking engine at booknow.accelgroup.asia/book: choose a residence, your dates and the number of guests. For custom requests or events, message your host on WhatsApp or by email and they will reply personally. Nothing is charged when you send a request."),
  ("What is included with every stay?", "Every residence is hosted. Stays come with a personal host and private housekeeping, and a private chauffeur from Kuala Lumpur can be arranged (on request at Rompin House). Private dining, such as the Chef's Table at The Mansion, can be arranged with your host."),
  ("Is Accel Collection like an Airbnb?", "You stay in a private residence rather than a hotel room, as you would with a holiday rental. The difference is that every Accel Collection residence is hosted and serviced, so the house is prepared before you arrive and run for you throughout your stay."),
  ("What can we do during our stay?", "Guests who love golf can spend a day at the Awana Genting golf course at Dani Hill. Across the Collection we arrange recovery and rejuvenation sessions with our skilled masseur, and your host can run daily activity workshops on request."),
@@ -134,8 +137,13 @@ js = r'''/* BOOKING ENGINE CONFIG — the only thing to change when an engine is
    provider: null (request form) | 'iframe' (embeds urls[residence]) | 'link' (opens urls[residence]) | 'script' (loads scriptSrc, calls window.mountBookingEngine(el, ctx))
    URL placeholders {checkin} {checkout} {guests} are filled automatically. */
 const BOOKING_ENGINE = {
-  provider: null,
-  urls: { 'the-mansion':'', 'villa-dani':'', 'rompin-house':'', 'dani-hill-estate':'' },
+  provider: 'link',
+  urls: {
+    'the-mansion':'https://booknow.accelgroup.asia/book?residence=the-mansion',
+    'villa-dani':'https://booknow.accelgroup.asia/book?residence=villa-dani',
+    'rompin-house':'https://booknow.accelgroup.asia/book?residence=rompin-house',
+    'dani-hill-estate':'https://booknow.accelgroup.asia/book?residence=dani-hill-estate'
+  },
   scriptSrc: ''
 };
 const ENQUIRY_EMAIL = 'enquiry@accelgroup.asia';
@@ -160,7 +168,34 @@ const nights = () => state.checkin && state.checkout ? Math.round((new Date(stat
 const fmt = s => s ? new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '—';
 function fillGuests(sel, r, val, short){ const max = cap(r); sel.innerHTML = Array.from({length:max},(_,i)=>`<option value="${i+1}">${i+1} ${i?'guests':'guest'}${i+1>r.sleeps?(short?' +mattress':' (floor mattress)'):''}</option>`).join(''); sel.value = Math.min(val,max); }
 function fillUrl(u){ return u.replace('{checkin}',state.checkin).replace('{checkout}',state.checkout).replace('{guests}',state.guests); }
+function bookUrl(res){
+  const id = res || state.res;
+  const raw = BOOKING_ENGINE.urls[id] || 'https://booknow.accelgroup.asia/book';
+  const u = new URL(raw, 'https://booknow.accelgroup.asia');
+  if (id) u.searchParams.set('residence', id);
+  if (state.checkin) u.searchParams.set('checkin', state.checkin); else u.searchParams.delete('checkin');
+  if (state.checkout && state.checkout > state.checkin) u.searchParams.set('checkout', state.checkout); else u.searchParams.delete('checkout');
+  if (state.guests) u.searchParams.set('guests', String(state.guests));
+  return u.toString();
+}
+const goBook = res => { window.location.href = bookUrl(res); };
 const goReserve = () => { const r = $id('reserve'); if (r) r.scrollIntoView({behavior:'smooth'}); };
+function syncBookLinks(){
+  document.querySelectorAll('a[href*="booknow.accelgroup.asia/book"]').forEach(a => {
+    try {
+      const u = new URL(a.href);
+      if (u.pathname.replace(/\/$/,'') !== '/book') return;
+      if (!u.searchParams.get('residence')) {
+        const pageRes = document.body.dataset.res;
+        if (document.body.classList.contains('page') && pageRes && ALL.some(r => r.id === pageRes)) u.searchParams.set('residence', pageRes);
+      }
+      if (state.checkin) u.searchParams.set('checkin', state.checkin); else u.searchParams.delete('checkin');
+      if (state.checkout && state.checkout > state.checkin) u.searchParams.set('checkout', state.checkout); else u.searchParams.delete('checkout');
+      if (state.guests) u.searchParams.set('guests', String(state.guests));
+      a.href = u.toString();
+    } catch (err) {}
+  });
+}
 
 /* ---------- Quick bar (home page only) ---------- */
 const qbRes = $id('qb-res'), qbIn = $id('qb-in'), qbOut = $id('qb-out'), qbG = $id('qb-guests');
@@ -173,8 +208,7 @@ if (qbRes) {
   qbG.onchange = () => { state.guests = +qbG.value; syncAll(); };
   $id('quickbar').onsubmit = e => {
     e.preventDefault();
-    if (BOOKING_ENGINE.provider === 'link' && BOOKING_ENGINE.urls[state.res]) { window.open(fillUrl(BOOKING_ENGINE.urls[state.res]), '_blank', 'noopener'); return; }
-    goReserve();
+    goBook(state.res);
   };
 }
 function syncBar(){ if (!qbRes) return; qbRes.value = state.res; fillGuests(qbG, byId(state.res), state.guests, true); qbIn.value = state.checkin; qbOut.value = state.checkout; qbOut.min = state.checkin ? addDays(state.checkin,1) : addDays(today,1); }
@@ -206,27 +240,36 @@ function renderEngine(){
   const n = nights();
   eng.innerHTML = `
     <div class="engine-sum"><img src="${r.img}" alt="${r.name}" width="84" height="84"><div><h4>${r.name}</h4><p>${r.place} · sleeps ${r.sleeps}${r.extra?` (up to ${r.extra} with floor mattresses)`:''}</p></div></div>
-    <form id="reqForm" novalidate>
+    <form id="bookForm">
       <div class="fgrid">
         <div class="f full"><label for="f-res">Residence</label><select id="f-res">${ALL.map(x=>`<option value="${x.id}" ${x.id===state.res?'selected':''}>${x.name}${x.id==='dani-hill-estate'?' (The Mansion + Villa Dani)':' · '+x.place}</option>`).join('')}</select></div>
-        <div class="f"><label for="f-in">Arrive</label><input type="date" id="f-in" min="${today}" value="${state.checkin}" required></div>
-        <div class="f"><label for="f-out">Depart</label><input type="date" id="f-out" min="${state.checkin?addDays(state.checkin,1):addDays(today,1)}" value="${state.checkout}" required></div>
+        <div class="f"><label for="f-in">Arrive</label><input type="date" id="f-in" min="${today}" value="${state.checkin}"></div>
+        <div class="f"><label for="f-out">Depart</label><input type="date" id="f-out" min="${state.checkin?addDays(state.checkin,1):addDays(today,1)}" value="${state.checkout}"></div>
         <div class="f"><label for="f-g">Guests</label><select id="f-g"></select></div>
-        <div class="f"><label for="f-p">Purpose of stay</label><select id="f-p"><option>Couple's retreat</option><option>Business / work stay</option><option>Family stay</option><option>Celebration</option><option>Team retreat / offsite</option><option>Day escape (no overnight)</option><option>Other</option></select></div>
         <div class="stay-line"><span>${fmt(state.checkin)} → ${fmt(state.checkout)}</span><b>${n>0?n+(n>1?' nights':' night'):'Select dates'}</b></div>
-        <div class="f"><label for="f-name">Full name</label><input id="f-name" autocomplete="name" required></div>
-        <div class="f"><label for="f-phone">Mobile / WhatsApp</label><input id="f-phone" type="tel" autocomplete="tel" required></div>
-        <div class="f full"><label for="f-email">Email</label><input id="f-email" type="email" autocomplete="email" required></div>
-        <div class="f full"><label for="f-notes">Anything your host should know</label><textarea id="f-notes" placeholder="Golf day, recovery session, workshop, private dining, chauffeur from KL…"></textarea></div>
       </div>
-      <div class="err" id="err" role="alert"></div>
-      <div class="engine-foot"><small>Your host confirms availability personally, usually within the day. Nothing is charged at this stage.</small><div class="btn-row"><button class="btn btn-gold" type="submit" data-via="wa">Request on WhatsApp</button><button class="btn btn-line" type="submit" data-via="email">Request by email</button></div></div>
-    </form>`;
+      <div class="engine-foot"><small>Live availability and nightly prices. Dates and guests carry over.</small><div class="btn-row"><a class="btn btn-gold" id="bookNow" href="${bookUrl()}">Check availability</a></div></div>
+    </form>
+    <div class="enquiry-block">
+      <p>Custom requests or events? Send a note and your host will reply personally.</p>
+      <form id="reqForm" novalidate>
+        <div class="fgrid">
+          <div class="f"><label for="f-p">Purpose of stay</label><select id="f-p"><option>Couple's retreat</option><option>Business / work stay</option><option>Family stay</option><option>Celebration</option><option>Team retreat / offsite</option><option>Day escape (no overnight)</option><option>Other</option></select></div>
+          <div class="f"><label for="f-name">Full name</label><input id="f-name" autocomplete="name" required></div>
+          <div class="f"><label for="f-phone">Mobile / WhatsApp</label><input id="f-phone" type="tel" autocomplete="tel" required></div>
+          <div class="f"><label for="f-email">Email</label><input id="f-email" type="email" autocomplete="email" required></div>
+          <div class="f full"><label for="f-notes">Anything your host should know</label><textarea id="f-notes" placeholder="Golf day, recovery session, workshop, private dining, chauffeur from KL…"></textarea></div>
+        </div>
+        <div class="err" id="err" role="alert"></div>
+        <div class="engine-foot"><small>Your host confirms availability personally, usually within the day. Nothing is charged at this stage.</small><div class="btn-row"><button class="btn btn-line" type="submit" data-via="wa">Request on WhatsApp</button><button class="btn btn-line" type="submit" data-via="email">Request by email</button></div></div>
+      </form>
+    </div>`;
   fillGuests($id('f-g'), r, state.guests);
   $id('f-res').onchange = e => { state.res = e.target.value; state.guests = Math.min(state.guests, cap(byId(state.res))); keepFormAndSync(); };
   $id('f-in').onchange = e => { state.checkin = e.target.value; if (!state.checkout || state.checkout <= state.checkin) state.checkout = addDays(state.checkin,2); keepFormAndSync(); };
   $id('f-out').onchange = e => { state.checkout = e.target.value; keepFormAndSync(); };
-  $id('f-g').onchange = e => { state.guests = +e.target.value; syncBar(); };
+  $id('f-g').onchange = e => { state.guests = +e.target.value; syncBar(); syncBookLinks(); const b = $id('bookNow'); if (b) b.href = bookUrl(); };
+  $id('bookForm').onsubmit = e => { e.preventDefault(); goBook(state.res); };
   $id('reqForm').onsubmit = submitRequest;
 }
 let draft = {};
@@ -254,7 +297,7 @@ function submitRequest(e){
   eng.innerHTML = `<div class="done"><div class="eyebrow">Request prepared</div><h4>Thank you.</h4><p>Your request for ${r.name} is ready in ${via==='wa'?'WhatsApp':'your email app'}. Send it and your host will be in touch to confirm. If nothing opened, message <a href="https://wa.me/${BOOKING_WHATSAPP}" style="text-decoration:underline">+60 19-320 2093</a> or write to <a href="mailto:${ENQUIRY_EMAIL}" style="text-decoration:underline">${ENQUIRY_EMAIL}</a>.</p><button class="btn btn-line" id="again">Plan another stay</button></div>`;
   $id('again').onclick = () => { draft = {}; renderEngine(); };
 }
-function syncAll(){ syncBar(); renderTabs(); renderEngine(); }
+function syncAll(){ syncBar(); renderTabs(); renderEngine(); syncBookLinks(); }
 
 (function initFromUrl(){
   const p = new URLSearchParams(location.search);
@@ -267,9 +310,10 @@ syncAll();
 if (location.hash.startsWith('#reserve') && $id('reserve')) $id('reserve').scrollIntoView();
 
 document.addEventListener('click', e => {
-  const a = e.target.closest('[data-pick]'); if (!a || !$id('reserve')) return;
-  e.preventDefault(); goReserve(); history.replaceState(null,'','?residence='+a.dataset.pick+'#reserve');
-  state.res = a.dataset.pick; state.guests = Math.min(state.guests, cap(byId(state.res))); syncAll();
+  const a = e.target.closest('[data-pick]'); if (!a) return;
+  e.preventDefault();
+  state.res = a.dataset.pick; state.guests = Math.min(state.guests, cap(byId(state.res)));
+  goBook(state.res);
 });
 
 /* ---------- Chrome ---------- */
@@ -366,7 +410,7 @@ def reserve_section(lede):
       <!-- BOOKING ENGINE SLOT: configured in /assets/app.js -->
       <div class="engine rv" id="engine">
         <div class="tabs" role="tablist" id="tabs"></div>
-        <div id="booking-engine" role="tabpanel"><noscript><p style="padding:32px">To reserve, message your host on WhatsApp at <a href="https://wa.me/{WA}">{WA_D}</a> or email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></noscript></div>
+        <div id="booking-engine" role="tabpanel"><noscript><p style="padding:32px">To book, go to <a href="{BOOK}">booknow.accelgroup.asia/book</a>. For custom requests, message your host on WhatsApp at <a href="https://wa.me/{WA}">{WA_D}</a> or email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></noscript></div>
       </div>
     </div>
   </section>
@@ -424,7 +468,7 @@ def lodging(r):
       "address":{"@type":"PostalAddress","addressLocality":r['locality'],"addressRegion":"Pahang","addressCountry":"MY"},
       "amenityFeature":[{"@type":"LocationFeatureSpecification","name":n,"value":True} for n in r['amen']],
       "containsPlace":{"@type":"Accommodation","name":r['name'],"occupancy":{"@type":"QuantitativeValue","maxValue":r['occmax'],"unitText":"guests"}},
-      "potentialAction":{"@type":"ReserveAction","target":{"@type":"EntryPoint","urlTemplate":url+"#reserve","actionPlatform":["http://schema.org/DesktopWebPlatform","http://schema.org/MobileWebPlatform"]},"result":{"@type":"LodgingReservation","name":"Reservation request: "+r['name']}}}
+      "potentialAction":{"@type":"ReserveAction","target":{"@type":"EntryPoint","urlTemplate":book_url(r['slug']),"actionPlatform":["http://schema.org/DesktopWebPlatform","http://schema.org/MobileWebPlatform"]},"result":{"@type":"LodgingReservation","name":"Reservation: "+r['name']}}}
 def faq_ld(faq, url): return {"@type":"FAQPage","@id":url+"#faq","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in faq]}
 
 # ---------------- residence page ----------------
@@ -435,7 +479,8 @@ def res_page(r):
           faq_ld(r['faq'], url)]}
     others = [o for o in RES if o['slug'] != r['slug']]
     amen = '\n'.join(f'            <li>{e(a)}</li>' for a in r['amen'])
-    who = '\n'.join(f'        <div class="who-card rv"><div class="num">0{i+1}</div><h3>{e(t)}</h3><p>{e(p)}</p><a href="#reserve">Check availability →</a></div>' for i,(t,p) in enumerate(r['who']))
+    book = book_url(r['slug'])
+    who = '\n'.join(f'        <div class="who-card rv"><div class="num">0{i+1}</div><h3>{e(t)}</h3><p>{e(p)}</p><a href="{book}">Check availability →</a></div>' for i,(t,p) in enumerate(r['who']))
     oth = '\n'.join(f'''        <a class="other rv" href="/{o['slug']}/"><img src="{IMG(o['k'],900)}" alt="{e(o['alt'])}" width="900" height="600" loading="lazy" decoding="async"><div><div class="eyebrow">{e(o['place'])}</div><h3>{e(o['name'])}</h3><p>{e(o['tagline'])} {e(o['occ'])}.</p></div></a>''' for o in others)
     k = r['k']
     intro = ''.join(f'<p>{e(p)}</p>' for p in r['intro'])
@@ -449,7 +494,7 @@ def res_page(r):
       <h1>{e(r['name'])}</h1>
       <div class="r-tag">{e(r['tagline'])}</div>
       <div class="r-facts"><span>{e(r['loc'])}</span><span>{e(r['occ'])}</span><span>{e(r['access'])}</span></div>
-      <a class="btn btn-gold" href="#reserve">Check availability</a>
+      <a class="btn btn-gold" href="{book_url(r['slug'])}">Check availability</a>
     </div>
   </section>
 
@@ -469,7 +514,7 @@ def res_page(r):
           <div><dt>Guests</dt><dd>{e(r['occ'])}</dd></div>
           <div><dt>Getting there</dt><dd>{e(r['access'])}</dd></div>
         </dl>
-        <a class="btn btn-gold" href="#reserve">Book {e(r['name'])}</a>
+        <a class="btn btn-gold" href="{book_url(r['slug'])}">Book {e(r['name'])}</a>
       </div>
     </div>
   </section>
@@ -506,7 +551,7 @@ def res_page(r):
     </div>
   </section>
 
-{reserve_section(f"Choose your dates for {e(r['name'])}. Your host replies personally to confirm availability and shape the stay around your group.")}
+{reserve_section(f"Choose your dates for {e(r['name'])} and book online. For custom requests or events, send a note and your host will reply personally.")}
 {faq_section(r['faq'], f"{e(r['name'])}, <em>answered.</em>")}
   <section id="residences">
     <div class="wrap">
@@ -545,7 +590,7 @@ def card(r, i):
               <div><dt>Ideal for</dt><dd>Couples, business stays, families</dd></div>
             </dl>
             <div class="res-actions">
-              <a class="btn btn-gold" href="?residence={r['slug']}#reserve" data-pick="{r['slug']}">Book {e(r['name'])}</a>
+              <a class="btn btn-gold" href="{book_url(r['slug'])}" data-pick="{r['slug']}">Book {e(r['name'])}</a>
               <a class="btn btn-line" href="/{r['slug']}/">View {e(r['name'])}</a>
             </div>
           </div>
@@ -611,7 +656,7 @@ def home_page():
       <div class="who-grid">
         <div class="who-card rv"><div class="num">01</div><h3>For the business traveller</h3><p>A calm base for work that needs focus. Your host looks after meals and your chauffeur handles the drive, so the day stays yours. Dani Hill is meeting-ready for teams of up to 30, with golf at Awana Genting next door.</p><a href="/the-mansion/">Plan a work retreat →</a></div>
         <div class="who-card rv"><div class="num">02</div><h3>For couples</h3><p>A retreat for two. Cool highland air, a private Chef's Table and nobody else's schedule. Arrive, switch off and let the house run around you.</p><a href="/rompin-house/">Plan a couple's retreat →</a></div>
-        <div class="who-card rv"><div class="num">03</div><h3>For families and teams</h3><p>Room for everyone under one roof, with space to gather and space to be alone. Reserve both Dani Hill houses for up to 30 guests.</p><a href="?residence=dani-hill-estate#reserve" data-pick="dani-hill-estate">Plan a group stay →</a></div>
+        <div class="who-card rv"><div class="num">03</div><h3>For families and teams</h3><p>Room for everyone under one roof, with space to gather and space to be alone. Reserve both Dani Hill houses for up to 30 guests.</p><a href="{book_url('dani-hill-estate')}" data-pick="dani-hill-estate">Plan a group stay →</a></div>
       </div>
     </div>
   </section>
@@ -653,11 +698,11 @@ def home_page():
       <div class="eyebrow">Dani Hill · Genting Highlands</div>
       <h2>Take the whole estate. <em>Both houses, one gathering.</em></h2>
       <p>The Mansion and Villa Dani can be reserved together for up to 30 overnight guests: family celebrations, leadership retreats and team offsites, 45 minutes from Kuala Lumpur.</p>
-      <div style="margin-top:34px"><a class="btn btn-line" style="color:var(--ivory)" href="?residence=dani-hill-estate#reserve" data-pick="dani-hill-estate">Reserve the estate</a></div>
+      <div style="margin-top:34px"><a class="btn btn-line" style="color:var(--ivory)" href="{book_url('dani-hill-estate')}" data-pick="dani-hill-estate">Reserve the estate</a></div>
     </div>
   </section>
 
-{reserve_section("Choose a residence and your dates. Your host replies personally to confirm availability and shape the stay around your group.")}
+{reserve_section("Choose a residence and your dates to book online. For custom requests or events, send a note on WhatsApp or by email and your host will reply personally.")}
 {faq_section(HOME_FAQ)}
 </main>
 

@@ -153,7 +153,7 @@ MAIN = f'''<main id="top">
         </div>
         <div class="g-intro-r">
           <p>{TOTAL} photographs of the house, its lounge, dining room, bedrooms and bathrooms. Select any photo to view it full size.</p>
-          <div class="btn-row"><a class="btn btn-gold" href="/villa-dani/#reserve">Check availability</a><a class="btn btn-line" href="/villa-dani/">Back to Villa Dani</a></div>
+          <div class="btn-row"><a class="btn btn-gold" href="https://booknow.accelgroup.asia/book?residence=villa-dani">Check availability</a><a class="btn btn-line" href="/villa-dani/">Back to Villa Dani</a></div>
         </div>
       </div>
     </div>

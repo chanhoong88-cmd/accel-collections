@@ -176,7 +176,7 @@ MAIN = f'''<main id="top">
         </div>
         <div class="g-intro-r">
           <p>{TOTAL} photographs of the house, its living and dining rooms, bedrooms, kitchen and garden. Select any photo to view it full size.</p>
-          <div class="btn-row"><a class="btn btn-gold" href="/rompin-house/#reserve">Check availability</a><a class="btn btn-line" href="/rompin-house/">Back to Rompin House</a></div>
+          <div class="btn-row"><a class="btn btn-gold" href="https://booknow.accelgroup.asia/book?residence=rompin-house">Check availability</a><a class="btn btn-line" href="/rompin-house/">Back to Rompin House</a></div>
         </div>
       </div>
     </div>

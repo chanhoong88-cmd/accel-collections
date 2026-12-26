@@ -166,7 +166,7 @@ MAIN = f'''<main id="top">
         </div>
         <div class="g-intro-r">
           <p>{TOTAL} photographs of the house, its halls and bedrooms, and the grounds. Select any photo to view it full size.</p>
-          <div class="btn-row"><a class="btn btn-gold" href="/the-mansion/#reserve">Check availability</a><a class="btn btn-line" href="/the-mansion/">Back to The Mansion</a></div>
+          <div class="btn-row"><a class="btn btn-gold" href="https://booknow.accelgroup.asia/book?residence=the-mansion">Check availability</a><a class="btn btn-line" href="/the-mansion/">Back to The Mansion</a></div>
         </div>
       </div>
     </div>
