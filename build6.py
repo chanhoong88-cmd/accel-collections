@@ -6,7 +6,7 @@ import os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
-BOOK = 'https://accel-booking.vercel.app/book'
+BOOK = 'https://booknow.accelgroup.asia/book'
 
 SCRIPT = r'''<script id="accel-book-search">(function(){
 var BOOK=%r;
